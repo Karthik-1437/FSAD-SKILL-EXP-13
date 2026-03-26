@@ -1,0 +1,14 @@
+# Multi-stage: build with maven then run with a slim JRE
+FROM maven:3.8.8-eclipse-temurin-17 AS builder
+WORKDIR /build
+COPY backend/pom.xml ./
+# If your backend has a multi-module structure copy the root then mvn package
+COPY backend/ ./
+RUN mvn -B -DskipTests clean package
+
+FROM eclipse-temurin:17-jre-jammy
+WORKDIR /app
+# Copy the fat jar from builder. Adjust the glob to match your artifactId/version.
+COPY --from=builder /build/target/*jar /app/app.jar
+EXPOSE 8080
+ENTRYPOINT ["java","-jar","/app/app.jar"]
